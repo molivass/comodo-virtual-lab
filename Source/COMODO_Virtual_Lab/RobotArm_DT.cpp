@@ -25,6 +25,8 @@ ARobotArm_DT::ARobotArm_DT() {
 	Tool->SetupAttachment(Link6);
 	TCP = CreateDefaultSubobject<USceneComponent>(TEXT("TCP"));
 	TCP->SetupAttachment(Link6);
+	TransformGizmo = CreateDefaultSubobject<UChildActorComponent>(TEXT("TransformGizmo"));
+	TransformGizmo->SetupAttachment(Link6);
 	
 	GhostBase = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GhostBase"));
 	GhostBase->SetupAttachment(RootComponent);
@@ -50,6 +52,22 @@ void ARobotArm_DT::BeginPlay() {
 
 void ARobotArm_DT::Tick(float DeltaTime) {
 	Super::Tick(DeltaTime);
+}
+
+void ARobotArm_DT::SetLinkRotation(USceneComponent* Link, double AxisValue) {
+	FRotator NewRotation;
+
+	if (Link->ComponentHasTag(FName("RotX"))) {
+		NewRotation = FRotator(0, 0, AxisValue);
+	} else if (Link->ComponentHasTag(FName("RotY"))) {
+		NewRotation = FRotator(AxisValue, 0, 0);
+	} else if (Link->ComponentHasTag(FName("RotZ"))) {
+		NewRotation = FRotator(0, AxisValue, 0);
+	} else {
+		return;
+	}
+	
+	Link->SetRelativeRotation(NewRotation);
 }
 
 

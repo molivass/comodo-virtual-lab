@@ -122,7 +122,7 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 
 	// Iteración sobre todas las combinaciones de soluciones
 	for (double Theta1 : Theta1_Options) {
-		if (!IsAngleInValidRange(FMath::RadiansToDegrees(Theta1), 
+		if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta1), RobotParams.ThetaCorrections[0]) , 
 			RobotParams.AxisMin[0], RobotParams.AxisMax[0])) {
 			continue; //Si el eje se sale de los rangos mecánicos, deja de calcular esa opción y pasa a la siguiente.
 		}
@@ -131,7 +131,7 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 		const double Wr = FMath::Abs(cos(Theta1)) > FMath::Abs(sin(Theta1)) ? Wx / cos(Theta1) : Wy / sin(Theta1);
 		
 		for (double Theta3 : Theta3_Options) {
-			if (!IsAngleInValidRange(-FMath::RadiansToDegrees(Theta3),
+			if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta3), RobotParams.ThetaCorrections[2]),
 				RobotParams.AxisMin[2], RobotParams.AxisMax[2])) {
 				continue; //Misma situación que en Theta1, Theta2 fuera de rango
 			}
@@ -141,7 +141,7 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 			const double K2_Theta2 = RobotParams.a[2] * sin(Theta3) - RobotParams.d[3] * cos(Theta3);
 			double Theta2 = CalcTheta2(K1_Theta2, K2_Theta2, Wr, Wz - RobotParams.d[0]);
 			
-			if (!IsAngleInValidRange(90.f - FMath::RadiansToDegrees(Theta2),
+			if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta2), RobotParams.ThetaCorrections[1]),
 				RobotParams.AxisMin[1], RobotParams.AxisMax[1])) {
 				continue; // Theta2 fuera de rango, pasa a la siguiente iteración
 			}
@@ -154,17 +154,20 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 			const double Theta4_Base = CalcTheta4(R63);
 			double Theta4_Options[2] = { Theta4_Base, Theta4_Base + PI };
 			for (double Theta4 : Theta4_Options) {
-				if (!IsAngleInValidRange(FMath::RadiansToDegrees(Theta4), RobotParams.AxisMin[3], RobotParams.AxisMax[3])) {
+				if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta4), RobotParams.ThetaCorrections[3]),
+					RobotParams.AxisMin[3], RobotParams.AxisMax[3])) {
 					continue; // Theta4 fuera de rango
 				}
 				
 				double Theta5 = CalcTheta5(R63, Theta4);
-				if (!IsAngleInValidRange(-FMath::RadiansToDegrees(Theta5), RobotParams.AxisMin[4], RobotParams.AxisMax[4])) {
+				if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta5), RobotParams.ThetaCorrections[4]),
+					RobotParams.AxisMin[4], RobotParams.AxisMax[4])) {
 					continue; // Theta5 fuera de rango
 				}
 				
 				double Theta6 = CalcTheta6(R63, Theta4);
-				if (!IsAngleInValidRange(FMath::RadiansToDegrees(Theta6), RobotParams.AxisMin[5], RobotParams.AxisMax[5])) {
+				if (!IsAngleInValidRange(GetCorrectedTheta(FMath::RadiansToDegrees(Theta6), RobotParams.ThetaCorrections[5]),
+					RobotParams.AxisMin[5], RobotParams.AxisMax[5])) {
 					continue; // Theta6 fuera de rango
 				}
 
@@ -193,9 +196,12 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 	TArray<double> BestSolution = SelectOptimalSolution(Solutions, CurrentAxes);
 	
 	// Ajuste de ángulos para el sistema de coordenadas del robot
-	BestSolution[1] = 90.f - BestSolution[1];
-	BestSolution[2] = -BestSolution[2];
-	BestSolution[4] = -BestSolution[4];
+	for (int i = 0; i < BestSolution.Num(); i++) {
+		BestSolution[i] = GetCorrectedTheta(BestSolution[i], RobotParams.ThetaCorrections[i]);
+	}
+	// BestSolution[1] = 90.f - BestSolution[1];
+	// BestSolution[2] = -BestSolution[2];
+	// BestSolution[4] = -BestSolution[4]
 	
 	OutAxes = BestSolution;
 	return true;
@@ -307,4 +313,17 @@ TArray<double> UKinematics::SelectOptimalSolution(TArray<TArray<double>> Solutio
 	return Solutions[BestSolutionIndex];
 }
 
+
+double UKinematics::GetCorrectedTheta(const double Theta, const ECorrectionType CorrectionType) {
+	switch (CorrectionType) {
+		case ECorrectionType::Equal:
+			return Theta;
+		case ECorrectionType::Negate:
+			return -Theta;
+		case ECorrectionType::Quarter:
+			return 90.f - Theta;
+		default:
+			return Theta;
+	}
+}
 

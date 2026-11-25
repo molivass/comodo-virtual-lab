@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GizmoComponent.h"
 #include "Kinematics.h"
 #include "GameFramework/Actor.h"
 #include "RobotArm_DT.generated.h"
@@ -40,6 +41,8 @@ public:
 	UStaticMeshComponent* Tool;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "COMODO|Components")
 	USceneComponent* TCP;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "COMODO|Components")
+	UChildActorComponent* TransformGizmo;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "COMODO|Components")
 	UStaticMeshComponent* GhostBase;
@@ -69,5 +72,11 @@ public:
 	
 	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "COMODO|Robot")
 	void MoveJoints(const TArray<double>& JointAngles);
+	
+	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "COMODO|Robot")
+	void HideGizmos();
+	
+	UFUNCTION(BlueprintCallable, Category = "COMODO|Robot")
+	void SetLinkRotation(USceneComponent* Link,double AxisValue);
 	
 };

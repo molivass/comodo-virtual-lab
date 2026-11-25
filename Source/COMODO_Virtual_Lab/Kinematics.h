@@ -4,6 +4,13 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Kinematics.generated.h"
 
+UENUM(BlueprintType)
+enum class ECorrectionType: uint8 {
+	Equal,
+	Negate,
+	Quarter
+};
+
 USTRUCT(BlueprintType)
 struct F6AxesRobotParams {
 	GENERATED_BODY()
@@ -20,18 +27,21 @@ struct F6AxesRobotParams {
 	TArray<double> AxisMin;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> AxisMax;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
+	TArray<ECorrectionType> ThetaCorrections;
 	
 	F6AxesRobotParams() {
-		theta = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+		theta.Init(0.f,6);
 		alpha = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		d = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		a = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		AxisMin = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		AxisMax = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
+		ThetaCorrections.Init(ECorrectionType::Equal, 6);
 	}
 	
 	F6AxesRobotParams( const TArray<double>& InTheta, const TArray<double>& InAlpha, const TArray<double>& InD,
-		const TArray<double>& InA, const TArray<double>& InMin, const TArray<double>& InMax){
+		const TArray<double>& InA, const TArray<double>& InMin, const TArray<double>& InMax, const TArray<ECorrectionType>& InCorrections){
 		theta = InTheta;
 		theta.SetNumZeroed(6);
 		alpha = InAlpha;
@@ -44,6 +54,7 @@ struct F6AxesRobotParams {
 		AxisMax.SetNumZeroed(6);
 		AxisMax = InMax;
 		AxisMax.SetNumZeroed(6);
+		ThetaCorrections = InCorrections;
 	}
 };
 
@@ -81,5 +92,5 @@ private:
 	static double CalcTheta6(const FMatrix& R, double Theta4);
 	static bool IsAngleInValidRange(double Angle, double MinAngle, double MaxAngle);
 	static TArray<double> SelectOptimalSolution(TArray<TArray<double>> Solutions, TArray<double> CurrentThetas);
-	
+	static double GetCorrectedTheta(double Theta, ECorrectionType CorrectionType);
 };
