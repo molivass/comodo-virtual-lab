@@ -8,7 +8,8 @@ UENUM(BlueprintType)
 enum class ECorrectionType: uint8 {
 	Equal,
 	Negate,
-	Quarter
+	Quarter,
+	NegQuarter
 };
 
 USTRUCT(BlueprintType)
@@ -82,6 +83,11 @@ public:
 	static bool GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FMatrix TargetPosTransformMatrix, const TArray<double>& CurrentAxes,
 		TArray<double>& OutAxes);
 	
+	static double GetCorrectedTheta(double Theta, ECorrectionType CorrectionType);
+	
+	UFUNCTION(BlueprintPure, Category = "COMODO|Kinematics")
+	static TArray<double> GetCorrectedThetas(const TArray<double>& Thetas, const TArray<ECorrectionType>& Corrections);
+	
 private:
 	// static double CalcTheta31(double K1, double K2, double K3);
 	// static double CalcTheta32(double K1, double K2, double K3);
@@ -92,5 +98,4 @@ private:
 	static double CalcTheta6(const FMatrix& R, double Theta4);
 	static bool IsAngleInValidRange(double Angle, double MinAngle, double MaxAngle);
 	static TArray<double> SelectOptimalSolution(TArray<TArray<double>> Solutions, TArray<double> CurrentThetas);
-	static double GetCorrectedTheta(double Theta, ECorrectionType CorrectionType);
 };

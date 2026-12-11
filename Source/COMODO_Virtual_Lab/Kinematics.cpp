@@ -31,6 +31,7 @@ FMatrix UKinematics::GetTransformMatrix(double theta, double alpha, double d, do
 FMatrix UKinematics::GetRotationMatrix(const FRotator& Rotation) {
 	FVector XAxis, YAxis, ZAxis;
 	FRotationMatrix(Rotation).GetScaledAxes(XAxis, YAxis, ZAxis);
+	// UE_LOG(LogTemp, Warning, TEXT("%f, %f, %f\n%f, %f, %f\n%f, %f, %f\n\n"), XAxis.X, XAxis.Y, XAxis.Z, YAxis.X, YAxis.Y, YAxis.Z, ZAxis.X, ZAxis.Y, ZAxis.Z);
 	
 	return FMatrix(
 		FPlane(ZAxis.X, -YAxis.X, -XAxis.X, 0),
@@ -48,10 +49,15 @@ FMatrix UKinematics::GetRotationMatrix(const FRotator& Rotation) {
  * @return Matriz de transformación 4x4 desde la base hasta el TCP
  */
 FMatrix UKinematics::GetTransformMatrixAtPosition(F6AxesRobotParams RobotParams, TArray<double> JointAngles) {
+	// UE_LOG(LogTemp,Error, TEXT("JointAngles\n %f %f %f %f %f %f"),JointAngles[0], JointAngles[1], JointAngles[2], JointAngles[3], JointAngles[4], JointAngles[5]);
 	FMatrix Result = GetTransformMatrix(JointAngles[0], RobotParams.alpha[0], RobotParams.d[0], RobotParams.a[0]);
 	for (int i= 1; i < 6; i++) {
 		Result = Result * GetTransformMatrix(JointAngles[i], RobotParams.alpha[i], RobotParams.d[i], RobotParams.a[i]);
 	}
+	// UE_LOG(LogTemp,Error, TEXT("RotMatrix\n %f %f %f %f\n%f %f %f %f\n%f %f %f %f\n\n"), 
+ //    		Result.M[0][0],Result.M[0][1], Result.M[0][2],Result.M[0][3],
+ //    		Result.M[1][0],Result.M[1][1],Result.M[1][2],Result.M[1][3],
+ //    		Result.M[2][0],Result.M[2][1],Result.M[2][2],Result.M[2][3]);
 	
 	return Result;
 }
@@ -110,6 +116,7 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 	// Verificación de discriminante
 	const double Disc = FMath::Square(K1) + FMath::Square(K2) - FMath::Square(K3_Base);
 	if (Disc < 0){
+		// UE_LOG(LogTemp, Error, TEXT("Disc value is negative"));
 		return false;
 	}
 
@@ -180,8 +187,6 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 				Solution.Add(FMath::RadiansToDegrees(Theta4));
 				Solution.Add(FMath::RadiansToDegrees(Theta5));
 				Solution.Add(FMath::RadiansToDegrees(Theta6));
-				//UE_LOG(LogTemp, Warning, TEXT("%f %f %f %f %f %f"), 
-				//Theta1*180/PI, 90-Theta2*180/PI, -Theta3*180/PI, Theta4*180/PI, -Theta5*180/PI, Theta6*180/PI);	
 				Solutions.Add(Solution);
 			}
 			
@@ -199,6 +204,9 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 	for (int i = 0; i < BestSolution.Num(); i++) {
 		BestSolution[i] = GetCorrectedTheta(BestSolution[i], RobotParams.ThetaCorrections[i]);
 	}
+	UE_LOG(LogTemp, Warning, TEXT("%f %f %f %f %f %f"), 
+    				BestSolution[0], BestSolution[1], BestSolution[2], BestSolution[3], BestSolution[4], BestSolution[5]);	
+    				
 	// BestSolution[1] = 90.f - BestSolution[1];
 	// BestSolution[2] = -BestSolution[2];
 	// BestSolution[4] = -BestSolution[4]
@@ -322,8 +330,18 @@ double UKinematics::GetCorrectedTheta(const double Theta, const ECorrectionType 
 			return -Theta;
 		case ECorrectionType::Quarter:
 			return 90.f - Theta;
+	case ECorrectionType::NegQuarter:
+			return -90.f + Theta;
 		default:
 			return Theta;
 	}
+}
+
+TArray<double> UKinematics::GetCorrectedThetas(const TArray<double>& Thetas, const TArray<ECorrectionType>& Corrections) {
+	TArray<double> CorrectedThetas;
+	for (int i = 0; i < Thetas.Num(); i++) {
+		CorrectedThetas.Add(GetCorrectedTheta(Thetas[i], Corrections[i]));
+	}
+	return CorrectedThetas;
 }
 
