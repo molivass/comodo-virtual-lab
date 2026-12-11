@@ -1,4 +1,6 @@
 #include "RobotArm_DT.h"
+#include "VirtualLab_GameModeBase.h"
+#include "Kismet/GameplayStatics.h"
 
 ARobotArm_DT::ARobotArm_DT() {
 	PrimaryActorTick.bCanEverTick = true;
@@ -48,10 +50,23 @@ ARobotArm_DT::ARobotArm_DT() {
 
 void ARobotArm_DT::BeginPlay() {
 	Super::BeginPlay();
+	AVirtualLab_GameModeBase* GM = Cast<AVirtualLab_GameModeBase>(UGameplayStatics::GetGameMode(this));
+	links.Append({ Link1, Link2, Link3,  Link4, Link5, Link6});
+
+	GM->OnRobotInstance.Broadcast(this);
 }
 
 void ARobotArm_DT::Tick(float DeltaTime) {
 	Super::Tick(DeltaTime);
+}
+
+void ARobotArm_DT::MoveJoints_Implementation(const TArray<double>& JointAngles){
+	for (int i = 0; i < 6; i = i + 1) {
+		double theta = UKinematics::GetCorrectedTheta(JointAngles[i], RobotDhParams.ThetaCorrectionsUnreal[i]);
+
+		SetLinkRotation(links[i], theta);
+		DesiredTheta[i] = theta;
+	}
 }
 
 void ARobotArm_DT::SetLinkRotation(USceneComponent* Link, double AxisValue) {

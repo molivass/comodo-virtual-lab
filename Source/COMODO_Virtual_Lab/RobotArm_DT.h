@@ -4,6 +4,7 @@
 #include "GizmoComponent.h"
 #include "Kinematics.h"
 #include "GameFramework/Actor.h"
+#include "RobotType.h"
 #include "RobotArm_DT.generated.h"
 
 
@@ -13,11 +14,15 @@ class COMODO_VIRTUAL_LAB_API ARobotArm_DT : public AActor {
 	
 public:	
 	ARobotArm_DT();
-
+	
 protected:
 	virtual void BeginPlay() override;
 
-public:	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	ERobotType robotType;
+
+public:
+
 	virtual void Tick(float DeltaTime) override;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "COMODO|Components")
@@ -70,7 +75,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "COMODO|Kinematics")
 	TArray<double> GetCurrentThetas() {return RobotDhParams.theta;}
 	
-	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "COMODO|Robot")
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "COMODO|Robot")
 	void MoveJoints(const TArray<double>& JointAngles);
 	
 	UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category = "COMODO|Robot")
@@ -78,5 +83,9 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category = "COMODO|Robot")
 	void SetLinkRotation(USceneComponent* Link,double AxisValue);
+	
+
+private:
+	TArray<UStaticMeshComponent*> links;
 	
 };

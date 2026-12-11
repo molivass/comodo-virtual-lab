@@ -203,10 +203,12 @@ bool UKinematics::GetClosestIKAnglesToLocation(F6AxesRobotParams RobotParams, FM
 	// Ajuste de ángulos para el sistema de coordenadas del robot
 	for (int i = 0; i < BestSolution.Num(); i++) {
 		BestSolution[i] = GetCorrectedTheta(BestSolution[i], RobotParams.ThetaCorrections[i]);
+		UE_LOG(LogTemp, Warning, TEXT("%f "), BestSolution[i]);
 	}
 	UE_LOG(LogTemp, Warning, TEXT("%f %f %f %f %f %f"), 
     				BestSolution[0], BestSolution[1], BestSolution[2], BestSolution[3], BestSolution[4], BestSolution[5]);	
     				
+	UE_LOG(LogTemp, Warning, TEXT("\n\n "));
 	// BestSolution[1] = 90.f - BestSolution[1];
 	// BestSolution[2] = -BestSolution[2];
 	// BestSolution[4] = -BestSolution[4]

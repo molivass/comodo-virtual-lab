@@ -16,20 +16,28 @@ USTRUCT(BlueprintType)
 struct F6AxesRobotParams {
 	GENERATED_BODY()
 	
+	//angulos actuales del robot real
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> theta;
+	//el angulo de un eje con el siguiente
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> alpha;
+	//distancias de las barras
+	//paralelo al eje de rotaci�n 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> d;
+	//perpendicular al eje de rotaci�n 
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> a;
+	//angulos a los que llega el robot en cada eje
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> AxisMin;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
 	TArray<double> AxisMax;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="COMODO|Kinematics")
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "COMODO|Kinematics")
 	TArray<ECorrectionType> ThetaCorrections;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "COMODO|Kinematics")
+	TArray<ECorrectionType> ThetaCorrectionsUnreal;
 	
 	F6AxesRobotParams() {
 		theta.Init(0.f,6);
@@ -39,10 +47,12 @@ struct F6AxesRobotParams {
 		AxisMin = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		AxisMax = {0.f, 0.f, 0.f, 0.f, 0.f, 0.f};
 		ThetaCorrections.Init(ECorrectionType::Equal, 6);
+		ThetaCorrectionsUnreal.Init(ECorrectionType::Equal, 6);
 	}
 	
 	F6AxesRobotParams( const TArray<double>& InTheta, const TArray<double>& InAlpha, const TArray<double>& InD,
-		const TArray<double>& InA, const TArray<double>& InMin, const TArray<double>& InMax, const TArray<ECorrectionType>& InCorrections){
+		const TArray<double>& InA, const TArray<double>& InMin, const TArray<double>& InMax,
+		const TArray<ECorrectionType>& InCorrections, const TArray<ECorrectionType>& InCorrectionsUnreal){
 		theta = InTheta;
 		theta.SetNumZeroed(6);
 		alpha = InAlpha;
@@ -56,6 +66,7 @@ struct F6AxesRobotParams {
 		AxisMax = InMax;
 		AxisMax.SetNumZeroed(6);
 		ThetaCorrections = InCorrections;
+		ThetaCorrectionsUnreal = InCorrectionsUnreal;
 	}
 };
 
@@ -92,6 +103,7 @@ private:
 	// static double CalcTheta31(double K1, double K2, double K3);
 	// static double CalcTheta32(double K1, double K2, double K3);
 	static double CalcTheta2(double K1, double K2, double K3, double K4);
+	//calcula matriz de roatcion de 3 respecto de 0
 	static FMatrix CalcR30(double Theta1, double Theta2, double Theta3);
 	static double CalcTheta4(const FMatrix& R);
 	static double CalcTheta5(const FMatrix& R, double Theta4);
